@@ -1,0 +1,23 @@
+# Dependencies
+**/node_modules/
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+
+# Build output
+coverage/
+dist/
+
+# Local editor and OS files
+.vscode/
+.idea/
+.DS_Store
+
+# Frontend nested repository
+portfolio/
+

@@ -1,0 +1,211 @@
+@import "tailwindcss";
+
+:root {
+  --portfolio-background: #F8FAFC;
+  --portfolio-surface: #FFFFFF;
+  --portfolio-primary: #7C3AED;
+  --portfolio-secondary: #2563EB;
+  --portfolio-accent: #A855F7;
+  --portfolio-text: #111827;
+  --portfolio-muted: #6B7280;
+}
+
+html[data-theme="light"] {
+  --portfolio-background: #F8FAFC;
+  --portfolio-surface: #FFFFFF;
+  --portfolio-text: #111827;
+  --portfolio-muted: #4B5563;
+  color-scheme: light;
+}
+
+html[data-theme="dark"] {
+  --portfolio-background: #080B18;
+  --portfolio-surface: #111827;
+  --portfolio-text: #FFFFFF;
+  --portfolio-muted: #9CA3AF;
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  overflow-x: hidden;
+  background: var(--portfolio-background);
+  color: var(--portfolio-text);
+  transition: background-color 180ms ease, color 180ms ease;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+/* Theme Utilities */
+
+.page-bg {
+  background-color: var(--portfolio-background);
+  color: var(--portfolio-text);
+}
+
+.surface-bg {
+  background-color: var(--portfolio-surface);
+}
+
+.primary-text {
+  color: var(--portfolio-primary);
+}
+
+.main-text {
+  color: var(--portfolio-text);
+}
+
+.muted-text {
+  color: var(--portfolio-muted);
+}
+
+.theme-border {
+  border-color: var(--portfolio-text);
+}
+
+.theme-input {
+  background-color: var(--portfolio-surface);
+  color: var(--portfolio-text);
+  border: 1px solid var(--portfolio-muted);
+}
+
+/* Skill marquee: three rows, alternating direction */
+.skill-fade {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent);
+}
+
+.skill-row {
+  display: flex;
+  width: max-content;
+  animation: skill-scroll-left 45s linear infinite;
+}
+
+.skill-row.skill-row-reverse {
+  animation-name: skill-scroll-right;
+}
+
+/* যে সারিতে mouse যাবে, শুধু সেটিই থামবে */
+.skill-row:hover {
+  animation-play-state: paused;
+}
+
+@keyframes skill-scroll-left {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+@keyframes skill-scroll-right {
+  from { transform: translateX(-50%); }
+  to { transform: translateX(0); }
+}
+
+/* Card */
+.skill-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  flex-shrink: 0;
+  width: 9rem;
+  margin-right: 1rem;
+  padding: 1.5rem 0.75rem;
+  border-radius: 1rem;
+  border: 1px solid rgba(124, 58, 237, 0.12);
+  background-color: rgba(255, 255, 255, 0.85);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  text-align: center;
+  transition: transform 300ms ease, box-shadow 300ms ease, border-color 300ms ease;
+}
+
+@media (min-width: 640px) {
+  .skill-card {
+    width: 10rem;
+  }
+}
+
+.skill-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(124, 58, 237, 0.45);
+  box-shadow: 0 12px 28px -12px rgba(124, 58, 237, 0.35);
+}
+
+/* Icon-এর গোল পাত্র */
+.skill-icon-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 9999px;
+  background-color: rgba(124, 58, 237, 0.08);
+}
+
+.skill-logo {
+  display: inline-flex;
+  animation: skill-logo-tint 8s ease-in-out infinite;
+}
+
+.skill-logo img {
+  width: 1.75rem;
+  height: 1.75rem;
+  object-fit: contain;
+}
+
+@keyframes skill-logo-tint {
+  0%, 100% { filter: hue-rotate(0deg); }
+  50% { filter: hue-rotate(40deg); }
+}
+
+.skill-name {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--portfolio-muted);
+  transition: color 300ms ease;
+}
+
+.skill-card:hover .skill-name {
+  color: var(--portfolio-primary);
+}
+
+/* Dark mode */
+html[data-theme="dark"] .skill-card {
+  background-color: rgba(17, 24, 39, 0.7);
+  border-color: rgba(124, 58, 237, 0.25);
+  box-shadow: none;
+}
+
+html[data-theme="dark"] .skill-card:hover {
+  border-color: rgba(168, 85, 247, 0.6);
+  box-shadow: 0 12px 28px -12px rgba(124, 58, 237, 0.5);
+}
+
+html[data-theme="dark"] .skill-icon-wrap {
+  background-color: rgba(124, 58, 237, 0.2);
+}
+
+/* Express.js ও Next.js-এর logo dark mode-এ সাদা */
+html[data-theme="dark"] .skill-icon-invert {
+  filter: brightness(0) invert(1);
+}
+
+/* Reduce motion চালু থাকলে সব animation বন্ধ */
+@media (prefers-reduced-motion: reduce) {
+  .skill-row,
+  .skill-logo {
+    animation: none;
+  }
+}

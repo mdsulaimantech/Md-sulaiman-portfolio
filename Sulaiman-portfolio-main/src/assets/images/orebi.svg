@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7C3AED"/>
+      <stop offset="1" stop-color="#2563EB"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="450" fill="#080B18"/>
+  <rect width="800" height="450" fill="url(#g)" opacity="0.35"/>
+  <text x="400" y="225" font-family="Arial, sans-serif" font-size="56" font-weight="bold" fill="#FFFFFF" text-anchor="middle">OREBI E-Commerce</text>
+  <text x="400" y="280" font-family="Arial, sans-serif" font-size="24" fill="#A855F7" text-anchor="middle">Placeholder image</text>
+</svg>
