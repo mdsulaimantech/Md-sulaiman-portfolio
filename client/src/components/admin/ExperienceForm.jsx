@@ -5,6 +5,8 @@ import {
   EXPERIENCE_STATUSES,
 } from "../../services/experienceService";
 
+const DESCRIPTION_MAX = 1000;
+
 const emptyForm = {
   type: "",
   title: "",
@@ -46,8 +48,16 @@ const inputClass = (hasError) =>
     hasError ? "border-red-500" : ""
   }`;
 
-const ExperienceForm = ({ initialExperience, onSubmit, onCancel, submitLabel }) => {
-  const [formData, setFormData] = useState(() => toFormState(initialExperience));
+const ExperienceForm = ({
+  initialExperience,
+  onSubmit,
+  onCancel,
+  submitLabel,
+  isSaving = false,
+}) => {
+  const [formData, setFormData] = useState(() =>
+    toFormState(initialExperience),
+  );
   const [errors, setErrors] = useState({});
 
   const handleChange = (e) => {
@@ -71,7 +81,8 @@ const ExperienceForm = ({ initialExperience, onSubmit, onCancel, submitLabel }) 
 
     if (!formData.type) newErrors.type = "Experience type is required.";
     if (!formData.title.trim()) newErrors.title = "Job title is required.";
-    if (!formData.company.trim()) newErrors.company = "Company / organization is required.";
+    if (!formData.company.trim())
+      newErrors.company = "Company / organization is required.";
     if (!formData.startDate) newErrors.startDate = "Start date is required.";
 
     if (!formData.isCurrent) {
@@ -82,13 +93,18 @@ const ExperienceForm = ({ initialExperience, onSubmit, onCancel, submitLabel }) 
       }
     }
 
+    if (formData.description.trim().length > DESCRIPTION_MAX) {
+      newErrors.description = `Description must be ${DESCRIPTION_MAX} characters or less.`;
+    }
+
     const order = Number(formData.displayOrder);
     if (
       String(formData.displayOrder).trim() === "" ||
       !Number.isInteger(order) ||
       order < 0
     ) {
-      newErrors.displayOrder = "Display order must be 0 or a positive whole number.";
+      newErrors.displayOrder =
+        "Display order must be 0 or a positive whole number.";
     }
 
     return newErrors;
@@ -96,6 +112,8 @@ const ExperienceForm = ({ initialExperience, onSubmit, onCancel, submitLabel }) 
 
   const handleSubmit = (e) => {
     e.preventDefault();
+
+    if (isSaving) return;
 
     const validationErrors = validate();
     setErrors(validationErrors);
@@ -127,6 +145,8 @@ const ExperienceForm = ({ initialExperience, onSubmit, onCancel, submitLabel }) 
     onSubmit(payload);
   };
 
+  const descriptionLength = formData.description.length;
+
   return (
     <form onSubmit={handleSubmit} className="space-y-6" noValidate>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -148,11 +168,16 @@ const ExperienceForm = ({ initialExperience, onSubmit, onCancel, submitLabel }) 
               </option>
             ))}
           </select>
-          {errors.type && <p className="text-red-400 text-sm mt-2">{errors.type}</p>}
+          {errors.type && (
+            <p className="text-red-400 text-sm mt-2">{errors.type}</p>
+          )}
         </div>
 
         <div>
-          <label htmlFor="employmentType" className="block text-sm muted-text mb-2">
+          <label
+            htmlFor="employmentType"
+            className="block text-sm muted-text mb-2"
+          >
             Employment Type (optional)
           </label>
           <select
@@ -183,7 +208,9 @@ const ExperienceForm = ({ initialExperience, onSubmit, onCancel, submitLabel }) 
             onChange={handleChange}
             className={inputClass(errors.title)}
           />
-          {errors.title && <p className="text-red-400 text-sm mt-2">{errors.title}</p>}
+          {errors.title && (
+            <p className="text-red-400 text-sm mt-2">{errors.title}</p>
+          )}
         </div>
 
         <div>
@@ -198,7 +225,9 @@ const ExperienceForm = ({ initialExperience, onSubmit, onCancel, submitLabel }) 
             onChange={handleChange}
             className={inputClass(errors.company)}
           />
-          {errors.company && <p className="text-red-400 text-sm mt-2">{errors.company}</p>}
+          {errors.company && (
+            <p className="text-red-400 text-sm mt-2">{errors.company}</p>
+          )}
         </div>
 
         <div>
@@ -216,7 +245,10 @@ const ExperienceForm = ({ initialExperience, onSubmit, onCancel, submitLabel }) 
         </div>
 
         <div>
-          <label htmlFor="displayOrder" className="block text-sm muted-text mb-2">
+          <label
+            htmlFor="displayOrder"
+            className="block text-sm muted-text mb-2"
+          >
             Display Order
           </label>
           <input
@@ -245,7 +277,9 @@ const ExperienceForm = ({ initialExperience, onSubmit, onCancel, submitLabel }) 
             onChange={handleChange}
             className={inputClass(errors.startDate)}
           />
-          {errors.startDate && <p className="text-red-400 text-sm mt-2">{errors.startDate}</p>}
+          {errors.startDate && (
+            <p className="text-red-400 text-sm mt-2">{errors.startDate}</p>
+          )}
         </div>
 
         <div>
@@ -261,11 +295,16 @@ const ExperienceForm = ({ initialExperience, onSubmit, onCancel, submitLabel }) 
             disabled={formData.isCurrent}
             className={`${inputClass(errors.endDate)} disabled:opacity-50 disabled:cursor-not-allowed`}
           />
-          {errors.endDate && <p className="text-red-400 text-sm mt-2">{errors.endDate}</p>}
+          {errors.endDate && (
+            <p className="text-red-400 text-sm mt-2">{errors.endDate}</p>
+          )}
         </div>
       </div>
 
-      <label htmlFor="isCurrent" className="flex items-center gap-3 main-text cursor-pointer">
+      <label
+        htmlFor="isCurrent"
+        className="flex items-center gap-3 main-text cursor-pointer"
+      >
         <input
           id="isCurrent"
           type="checkbox"
@@ -285,14 +324,34 @@ const ExperienceForm = ({ initialExperience, onSubmit, onCancel, submitLabel }) 
           id="description"
           name="description"
           rows="4"
+          maxLength={DESCRIPTION_MAX}
           value={formData.description}
           onChange={handleChange}
-          className={`${inputClass(false)} resize-none`}
+          className={`${inputClass(errors.description)} resize-none`}
         />
+        <div className="flex justify-between gap-4 mt-2 text-sm">
+          {errors.description ? (
+            <p className="text-red-400">{errors.description}</p>
+          ) : (
+            <span />
+          )}
+          <p
+            className={
+              descriptionLength >= DESCRIPTION_MAX
+                ? "text-yellow-400"
+                : "muted-text"
+            }
+          >
+            {descriptionLength} / {DESCRIPTION_MAX}
+          </p>
+        </div>
       </div>
 
       <div>
-        <label htmlFor="responsibilities" className="block text-sm muted-text mb-2">
+        <label
+          htmlFor="responsibilities"
+          className="block text-sm muted-text mb-2"
+        >
           Responsibilities (one per line, optional)
         </label>
         <textarea
@@ -341,15 +400,17 @@ const ExperienceForm = ({ initialExperience, onSubmit, onCancel, submitLabel }) 
       <div className="flex flex-wrap gap-3">
         <button
           type="submit"
-          className="px-6 py-3 rounded-lg bg-purple-600 hover:bg-purple-700 text-white font-semibold transition"
+          disabled={isSaving}
+          className="px-6 py-3 rounded-lg bg-purple-600 hover:bg-purple-700 disabled:opacity-60 disabled:cursor-not-allowed text-white font-semibold transition"
         >
-          {submitLabel}
+          {isSaving ? "Saving..." : submitLabel}
         </button>
 
         <button
           type="button"
           onClick={onCancel}
-          className="px-6 py-3 rounded-lg border theme-border main-text hover:border-purple-500 transition"
+          disabled={isSaving}
+          className="px-6 py-3 rounded-lg border theme-border main-text hover:border-purple-500 disabled:opacity-60 transition"
         >
           Cancel
         </button>

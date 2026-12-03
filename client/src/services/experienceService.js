@@ -1,3 +1,5 @@
+import apiRequest from "./api";
+
 export const EXPERIENCE_TYPES = ["Professional", "Internship", "Learning"];
 
 export const EMPLOYMENT_TYPES = [
@@ -11,54 +13,36 @@ export const EMPLOYMENT_TYPES = [
 
 export const EXPERIENCE_STATUSES = ["Published", "Draft"];
 
-const STORAGE_KEY = "experiences";
-
-const readAll = () => {
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    const parsed = saved ? JSON.parse(saved) : [];
-
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-};
-
-const writeAll = (items) => {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-  } catch {
-    throw new Error("Could not save to this browser. Storage may be full or blocked.");
-  }
-};
-
 const experienceService = () => {
   return {
-    getExperiences: () => readAll(),
+    getExperiences: async () => {
+      const result = await apiRequest("/experiences/admin");
 
-    getExperience: (id) => readAll().find((item) => item.id === String(id)),
-
-    addExperience: (data) => {
-      const updated = [...readAll(), { ...data, id: String(Date.now()) }];
-
-      writeAll(updated);
-      return updated;
+      return result?.data?.experiences ?? [];
     },
 
-    updateExperience: (id, data) => {
-      const updated = readAll().map((item) =>
-        item.id === String(id) ? { ...data, id: item.id } : item
-      );
+    addExperience: async (payload) => {
+      const result = await apiRequest("/experiences/admin", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
 
-      writeAll(updated);
-      return updated;
+      return result?.data?.experience ?? null;
     },
 
-    deleteExperience: (id) => {
-      const updated = readAll().filter((item) => item.id !== String(id));
+    updateExperience: async (id, payload) => {
+      const result = await apiRequest(`/experiences/admin/${encodeURIComponent(id)}`, {
+        method: "PATCH",
+        body: JSON.stringify(payload),
+      });
 
-      writeAll(updated);
-      return updated;
+      return result?.data?.experience ?? null;
+    },
+
+    deleteExperience: async (id) => {
+      await apiRequest(`/experiences/admin/${encodeURIComponent(id)}`, {
+        method: "DELETE",
+      });
     },
   };
 };

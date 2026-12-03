@@ -1,33 +1,57 @@
-import { useState, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import experienceService from "../../services/experienceService";
+import useAuth from "../../hooks/useAuth";
 import ExperienceForm from "../../components/admin/ExperienceForm";
 import ExperienceTable from "../../components/admin/ExperienceTable";
 import DeleteModal from "../../components/admin/DeleteModal";
 
-const sortExperiences = (list) =>
-  [...list].sort(
-    (a, b) =>
-      b.startDate.localeCompare(a.startDate) ||
-      Number(a.displayOrder) - Number(b.displayOrder)
-  );
-
 const ManageExperience = () => {
+  const { logout } = useAuth();
+
   const [experiences, setExperiences] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
   const [editingExperience, setEditingExperience] = useState(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [deleteId, setDeleteId] = useState(null);
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
 
-  const experienceData = experienceService();
+  // 401 মানে session শেষ: logout করলে ProtectedRoute নিজে login পাতায় পাঠায়
+  const handleError = useCallback(
+    async (error) => {
+      if (error.status === 401) {
+        await logout();
+        return;
+      }
+
+      setErrorMessage(error.message);
+    },
+    [logout]
+  );
+
+  const loadExperiences = useCallback(async () => {
+    setIsLoading(true);
+
+    try {
+      const data = await experienceService().getExperiences();
+
+      setExperiences(data);
+      setErrorMessage("");
+    } catch (error) {
+      await handleError(error);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [handleError]);
 
   useEffect(() => {
-    setExperiences(experienceService().getExperiences());
-  }, []);
+    loadExperiences();
+  }, [loadExperiences]);
 
-  const sorted = sortExperiences(experiences);
-  const professional = sorted.filter((item) => item.type !== "Learning");
-  const learning = sorted.filter((item) => item.type === "Learning");
+  // Backend আগে থেকেই সাজিয়ে পাঠায়, তাই এখানে আর sort লাগে না
+  const professional = experiences.filter((item) => item.type !== "Learning");
+  const learning = experiences.filter((item) => item.type === "Learning");
 
   const openAddForm = () => {
     setEditingExperience(null);
@@ -48,19 +72,28 @@ const ManageExperience = () => {
     setEditingExperience(null);
   };
 
-  const handleSubmit = (payload) => {
-    try {
-      const updated = editingExperience
-        ? experienceData.updateExperience(editingExperience.id, payload)
-        : experienceData.addExperience(payload);
+  const handleSubmit = async (payload) => {
+    if (isSaving) return;
 
-      setExperiences(updated);
-      setErrorMessage("");
+    setIsSaving(true);
+    setErrorMessage("");
+    setSuccessMessage("");
+
+    try {
+      if (editingExperience) {
+        await experienceService().updateExperience(editingExperience.id, payload);
+      } else {
+        await experienceService().addExperience(payload);
+      }
+
       setSuccessMessage(editingExperience ? "Experience updated." : "Experience added.");
       closeForm();
+      await loadExperiences();
     } catch (error) {
-      setSuccessMessage("");
-      setErrorMessage(error.message);
+      // ব্যর্থ হলে form খোলা থাকে, যাতে লেখা হারিয়ে না যায়
+      await handleError(error);
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -68,30 +101,37 @@ const ManageExperience = () => {
     setDeleteId(id);
   };
 
-  const confirmDelete = () => {
+  const confirmDelete = async () => {
+    const id = deleteId;
+
+    setDeleteId(null);
+
     try {
-      setExperiences(experienceData.deleteExperience(deleteId));
+      await experienceService().deleteExperience(id);
+
       setErrorMessage("");
       setSuccessMessage("Experience deleted.");
+      await loadExperiences();
     } catch (error) {
       setSuccessMessage("");
-      setErrorMessage(error.message);
-    } finally {
-      setDeleteId(null);
+      await handleError(error);
     }
   };
+
+  const hasExperiences = experiences.length > 0;
 
   return (
     <section className="page-bg min-h-screen p-6 md:p-10">
       <div className="max-w-7xl mx-auto">
 
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-4">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
           <h1 className="text-3xl font-bold main-text">
             Manage Experience
           </h1>
 
           {!isFormOpen && (
             <button
+              type="button"
               onClick={openAddForm}
               className="px-6 py-3 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition"
             >
@@ -100,18 +140,28 @@ const ManageExperience = () => {
           )}
         </div>
 
-        <p className="muted-text mb-8">
-          Local only: data is saved in this browser only. It does not appear on the public site yet.
-        </p>
-
         {errorMessage && (
-          <p className="mb-6 rounded-lg border border-red-500/40 bg-red-500/10 p-4 text-red-400">
-            {errorMessage}
-          </p>
+          <div
+            role="alert"
+            className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-500/40 bg-red-500/10 p-4 text-red-400"
+          >
+            <p>{errorMessage}</p>
+
+            <button
+              type="button"
+              onClick={loadExperiences}
+              className="px-4 py-2 rounded-lg border border-red-500/60 hover:bg-red-600 hover:text-white transition"
+            >
+              Try again
+            </button>
+          </div>
         )}
 
         {successMessage && (
-          <p className="mb-6 rounded-lg border border-green-500/40 bg-green-500/10 p-4 text-green-400">
+          <p
+            role="status"
+            className="mb-6 rounded-lg border border-green-500/40 bg-green-500/10 p-4 text-green-400"
+          >
             {successMessage}
           </p>
         )}
@@ -127,36 +177,46 @@ const ManageExperience = () => {
               initialExperience={editingExperience}
               onSubmit={handleSubmit}
               onCancel={closeForm}
+              isSaving={isSaving}
               submitLabel={editingExperience ? "Update Experience" : "Save Experience"}
             />
           </div>
         )}
 
-        <div className="surface-bg border theme-border rounded-xl p-6 mb-8">
-          <h2 className="text-xl font-bold main-text mb-4">Professional Experience</h2>
-          <ExperienceTable
-            experiences={professional}
-            onEdit={handleEdit}
-            onDelete={handleDelete}
-            emptyMessage="No professional experience added yet."
-          />
-        </div>
+        {isLoading && !hasExperiences && (
+          <p className="muted-text text-center py-10">Loading experiences...</p>
+        )}
 
-        <div className="surface-bg border theme-border rounded-xl p-6">
-          <h2 className="text-xl font-bold main-text mb-4">Learning Experience</h2>
-          <ExperienceTable
-            experiences={learning}
-            onEdit={handleEdit}
-            onDelete={handleDelete}
-            emptyMessage="No learning experience added yet."
-          />
-        </div>
+        {(hasExperiences || !isLoading) && (
+          <>
+            <div className="surface-bg border theme-border rounded-xl p-6 mb-8">
+              <h2 className="text-xl font-bold main-text mb-4">Professional Experience</h2>
+              <ExperienceTable
+                experiences={professional}
+                onEdit={handleEdit}
+                onDelete={handleDelete}
+                emptyMessage="No professional experience added yet."
+              />
+            </div>
+
+            <div className="surface-bg border theme-border rounded-xl p-6">
+              <h2 className="text-xl font-bold main-text mb-4">Learning Experience</h2>
+              <ExperienceTable
+                experiences={learning}
+                onEdit={handleEdit}
+                onDelete={handleDelete}
+                emptyMessage="No learning experience added yet."
+              />
+            </div>
+          </>
+        )}
 
         <DeleteModal
           isOpen={deleteId !== null}
           onClose={() => setDeleteId(null)}
           onConfirm={confirmDelete}
           title="Delete this experience?"
+          message="This experience will be permanently deleted. This action cannot be undone."
         />
 
       </div>
