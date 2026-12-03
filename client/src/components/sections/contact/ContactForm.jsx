@@ -1,18 +1,15 @@
 import { useState } from 'react'
+import contactService from '../../../services/contactService'
 
 const initialFormData = {
   name: '',
   email: '',
   subject: '',
-  message: ''
+  message: '',
+  website: '' // Honeypot: মানুষ দেখতে পায় না, বট ভরে ফেলে
 }
 
-// Placeholder for the future backend call.
-// It always fails until the backend is connected, so no fake success is shown.
-// When the backend is ready, replace the body with a real contactService call.
-const submitContactForm = async (data) => {
-  throw new Error('Backend integration is not available yet. Please try again later.')
-}
+const submitContactForm = (data) => contactService().sendMessage(data)
 
 const ContactForm = () => {
   const [formData, setFormData] = useState(initialFormData)
@@ -66,6 +63,9 @@ const ContactForm = () => {
   const handleSubmit = async (e) => {
     e.preventDefault()
 
+    // একবার পাঠানো চলতে থাকলে আবার পাঠানো যাবে না
+    if (isSubmitting) return
+
     const validationErrors = validate()
     setErrors(validationErrors)
 
@@ -77,12 +77,21 @@ const ContactForm = () => {
     setFeedback(null)
 
     try {
-      await submitContactForm(formData)
+      await submitContactForm({
+        name: formData.name.trim(),
+        email: formData.email.trim(),
+        subject: formData.subject.trim(),
+        message: formData.message.trim(),
+        website: formData.website
+      })
 
       setFormData(initialFormData)
-      setFeedback({ type: 'success', message: 'Your message has been sent.' })
+      setFeedback({ type: 'success', message: 'Thank you! Your message has been sent.' })
     } catch (error) {
-      setFeedback({ type: 'error', message: error.message })
+      setFeedback({
+        type: 'error',
+        message: error.message || 'Something went wrong. Please try again.'
+      })
     } finally {
       setIsSubmitting(false)
     }
@@ -172,9 +181,26 @@ const ContactForm = () => {
         {errors.message && <p className="text-red-400 text-sm mt-2">{errors.message}</p>}
       </div>
 
+      {/* Honeypot: লুকানো ঘর, মানুষ দেখে না */}
+      <div aria-hidden="true" className="absolute left-[-9999px] w-px h-px overflow-hidden">
+        <label htmlFor="website">Website</label>
+        <input
+          id="website"
+          type="text"
+          name="website"
+          value={formData.website}
+          onChange={handleChange}
+          tabIndex={-1}
+          autoComplete="off"
+        />
+      </div>
+
       {/* Feedback */}
       {feedback && (
-        <p className={`text-sm ${feedback.type === 'error' ? 'text-red-400' : 'text-green-400'}`}>
+        <p
+          role="status"
+          className={`text-sm ${feedback.type === 'error' ? 'text-red-400' : 'text-green-400'}`}
+        >
           {feedback.message}
         </p>
       )}

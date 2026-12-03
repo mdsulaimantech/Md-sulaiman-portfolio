@@ -9,6 +9,7 @@ const pageTitles = {
   '/admin/skills': 'Manage Skills',
   '/admin/experience': 'Manage Experience',
   '/admin/settings': 'Settings',
+    '/admin/messages': 'Messages',
 }
 
 const getTitle = (pathname) => {
@@ -24,8 +25,8 @@ const adminHeader = ({ onMenuClick, isMenuOpen }) => {
 
   const title = getTitle(location.pathname)
 
-  const handleLogout = () => {
-    logout()
+  const handleLogout = async () => {
+    await logout()
     navigate('/admin/login', { replace: true })
   }
 

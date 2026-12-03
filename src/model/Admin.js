@@ -42,7 +42,13 @@ const adminSchema = new mongoose.Schema(
             default: null,
         },
 
-        // Used by the password reset link (Step 20)
+        // Password বদলালে এর আগে ইস্যু করা সব login বাতিল হয়
+        passwordChangedAt: {
+            type: Date,
+            default: null,
+        },
+
+        // Used by the password reset link
         resetPasswordTokenHash: {
             type: String,
             default: null,
@@ -61,6 +67,7 @@ const adminSchema = new mongoose.Schema(
         toJSON: {
             transform: (doc, ret) => {
                 delete ret.password;
+                delete ret.passwordChangedAt;
                 delete ret.resetPasswordTokenHash;
                 delete ret.resetPasswordExpires;
                 return ret;

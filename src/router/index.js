@@ -1,8 +1,10 @@
 const express = require("express");
 const mongoose = require("mongoose");
 const { apiResponse } = require("../utils/apiResponse");
-
 const router = express.Router();
+
+router.use("/api/messages", require("./messageRoutes"));
+
 
 const dbStates = ["disconnected", "connected", "connecting", "disconnecting"];
 

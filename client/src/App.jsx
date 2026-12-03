@@ -18,7 +18,7 @@ import EditProject from './page/admin/EditProject'
 import ManageSkills from './page/admin/ManageSkills'
 import ManageExperience from './page/admin/ManageExperience'
 import Settings from './page/admin/Settings'
-
+import Messages from './page/admin/Messages'
 function App() {
   return (
     <AuthProvider>
@@ -44,6 +44,7 @@ function App() {
             <Route path="skills" element={<ManageSkills />} />
             <Route path="experience" element={<ManageExperience />} />
             <Route path="settings" element={<Settings />} />
+            <Route path="messages" element={<Messages />} />
           </Route>
         </Route>
       </Routes>
