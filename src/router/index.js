@@ -6,6 +6,9 @@ const router = express.Router();
 router.use("/api/messages", require("./messageRoutes"));
 router.use("/api/experiences", require("./experienceRoutes"));
 router.use("/api/settings", require("./settingsRoutes"));
+router.use("/api/projects", require("./projectRoutes"));
+router.use("/api/skills", require("./skillRoutes"));
+
 const dbStates = ["disconnected", "connected", "connecting", "disconnecting"];
 
 router.get("/api/health", (req, res) => {
@@ -20,6 +23,5 @@ router.get("/api/health", (req, res) => {
 });
 
 router.use("/api/auth", require("./authRoutes"));
-
 
 module.exports = router;

@@ -1,5 +1,10 @@
 import { useState } from "react";
 
+const DESCRIPTION_MAX = 1000;
+const PROJECT_STATUSES = ["Published", "Draft"];
+// ফাইলের নাম, যেমন "orebi.png" বা "images/orebi.png"
+const IMAGE_FILE_PATTERN = /^[A-Za-z0-9_\-./]+$/;
+
 const emptyForm = {
   title: "",
   category: "",
@@ -9,6 +14,8 @@ const emptyForm = {
   github: "",
   live: "",
   image: "",
+  status: "Draft",
+  displayOrder: "0",
 };
 
 const toFormState = (project) => {
@@ -23,6 +30,8 @@ const toFormState = (project) => {
     github: project.github || "",
     live: project.live || "",
     image: project.image || "",
+    status: project.status || "Draft",
+    displayOrder: String(project.displayOrder ?? 0),
   };
 };
 
@@ -33,7 +42,13 @@ const inputClass = (hasError) =>
     hasError ? "border-red-500" : ""
   }`;
 
-const ProjectForm = ({ initialProject, onSubmit, submitLabel, isSubmitting }) => {
+const ProjectForm = ({
+  initialProject,
+  onSubmit,
+  onCancel,
+  submitLabel,
+  isSubmitting = false,
+}) => {
   const [formData, setFormData] = useState(() => toFormState(initialProject));
   const [errors, setErrors] = useState({});
 
@@ -46,18 +61,44 @@ const ProjectForm = ({ initialProject, onSubmit, submitLabel, isSubmitting }) =>
 
   const validate = () => {
     const newErrors = {};
+    const description = formData.description.trim();
+    const github = formData.github.trim();
+    const live = formData.live.trim();
+    const image = formData.image.trim();
+    const order = Number(formData.displayOrder);
 
     if (!formData.title.trim()) newErrors.title = "Title is required.";
     if (!formData.category.trim()) newErrors.category = "Category is required.";
-    if (!formData.description.trim()) newErrors.description = "Description is required.";
-    if (!formData.technologies.trim()) newErrors.technologies = "Add at least one technology.";
 
-    if (formData.github.trim() && !isValidUrl(formData.github.trim())) {
+    if (!description) {
+      newErrors.description = "Description is required.";
+    } else if (description.length > DESCRIPTION_MAX) {
+      newErrors.description = `Description must be ${DESCRIPTION_MAX} characters or less.`;
+    }
+
+    if (!formData.technologies.trim()) {
+      newErrors.technologies = "Add at least one technology.";
+    }
+
+    if (github && !isValidUrl(github)) {
       newErrors.github = "GitHub link must start with http:// or https://";
     }
 
-    if (formData.live.trim() && !isValidUrl(formData.live.trim())) {
+    if (live && !isValidUrl(live)) {
       newErrors.live = "Live link must start with http:// or https://";
+    }
+
+    if (image && !isValidUrl(image) && !IMAGE_FILE_PATTERN.test(image)) {
+      newErrors.image = "Use a web link or a file name like orebi.png";
+    }
+
+    if (
+      String(formData.displayOrder).trim() === "" ||
+      !Number.isInteger(order) ||
+      order < 0
+    ) {
+      newErrors.displayOrder =
+        "Display order must be 0 or a positive whole number.";
     }
 
     return newErrors;
@@ -65,6 +106,8 @@ const ProjectForm = ({ initialProject, onSubmit, submitLabel, isSubmitting }) =>
 
   const handleSubmit = (e) => {
     e.preventDefault();
+
+    if (isSubmitting) return;
 
     const validationErrors = validate();
     setErrors(validationErrors);
@@ -86,38 +129,93 @@ const ProjectForm = ({ initialProject, onSubmit, submitLabel, isSubmitting }) =>
       github: formData.github.trim(),
       live: formData.live.trim(),
       image: formData.image.trim(),
+      status: formData.status,
+      displayOrder: Number(formData.displayOrder),
     };
 
     onSubmit(payload);
   };
 
-  const fields = [
-    { name: "title", label: "Project Title", placeholder: "Project name" },
-    { name: "category", label: "Category", placeholder: "e.g. Full-Stack Development" },
-  ];
+  const descriptionLength = formData.description.length;
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6" noValidate>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {fields.map((field) => (
-          <div key={field.name}>
-            <label htmlFor={field.name} className="block text-sm muted-text mb-2">
-              {field.label}
-            </label>
-            <input
-              id={field.name}
-              type="text"
-              name={field.name}
-              value={formData[field.name]}
-              onChange={handleChange}
-              placeholder={field.placeholder}
-              className={inputClass(errors[field.name])}
-            />
-            {errors[field.name] && (
-              <p className="text-red-400 text-sm mt-2">{errors[field.name]}</p>
-            )}
-          </div>
-        ))}
+        <div>
+          <label htmlFor="title" className="block text-sm muted-text mb-2">
+            Project Title
+          </label>
+          <input
+            id="title"
+            type="text"
+            name="title"
+            value={formData.title}
+            onChange={handleChange}
+            placeholder="Project name"
+            className={inputClass(errors.title)}
+          />
+          {errors.title && (
+            <p className="text-red-400 text-sm mt-2">{errors.title}</p>
+          )}
+        </div>
+
+        <div>
+          <label htmlFor="category" className="block text-sm muted-text mb-2">
+            Category
+          </label>
+          <input
+            id="category"
+            type="text"
+            name="category"
+            value={formData.category}
+            onChange={handleChange}
+            placeholder="e.g. Full-Stack Development"
+            className={inputClass(errors.category)}
+          />
+          {errors.category && (
+            <p className="text-red-400 text-sm mt-2">{errors.category}</p>
+          )}
+        </div>
+
+        <div>
+          <label htmlFor="status" className="block text-sm muted-text mb-2">
+            Status
+          </label>
+          <select
+            id="status"
+            name="status"
+            value={formData.status}
+            onChange={handleChange}
+            className={inputClass(false)}
+          >
+            {PROJECT_STATUSES.map((item) => (
+              <option key={item} value={item}>
+                {item}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label
+            htmlFor="displayOrder"
+            className="block text-sm muted-text mb-2"
+          >
+            Display Order
+          </label>
+          <input
+            id="displayOrder"
+            type="number"
+            min="0"
+            name="displayOrder"
+            value={formData.displayOrder}
+            onChange={handleChange}
+            className={inputClass(errors.displayOrder)}
+          />
+          {errors.displayOrder && (
+            <p className="text-red-400 text-sm mt-2">{errors.displayOrder}</p>
+          )}
+        </div>
       </div>
 
       <div>
@@ -128,14 +226,28 @@ const ProjectForm = ({ initialProject, onSubmit, submitLabel, isSubmitting }) =>
           id="description"
           name="description"
           rows="4"
+          maxLength={DESCRIPTION_MAX}
           value={formData.description}
           onChange={handleChange}
           placeholder="Short description of the project"
           className={`${inputClass(errors.description)} resize-none`}
         />
-        {errors.description && (
-          <p className="text-red-400 text-sm mt-2">{errors.description}</p>
-        )}
+        <div className="flex justify-between gap-4 mt-2 text-sm">
+          {errors.description ? (
+            <p className="text-red-400">{errors.description}</p>
+          ) : (
+            <span />
+          )}
+          <p
+            className={
+              descriptionLength >= DESCRIPTION_MAX
+                ? "text-yellow-400"
+                : "muted-text"
+            }
+          >
+            {descriptionLength} / {DESCRIPTION_MAX}
+          </p>
+        </div>
       </div>
 
       <div>
@@ -185,7 +297,9 @@ const ProjectForm = ({ initialProject, onSubmit, submitLabel, isSubmitting }) =>
             placeholder="https://github.com/..."
             className={inputClass(errors.github)}
           />
-          {errors.github && <p className="text-red-400 text-sm mt-2">{errors.github}</p>}
+          {errors.github && (
+            <p className="text-red-400 text-sm mt-2">{errors.github}</p>
+          )}
         </div>
 
         <div>
@@ -201,13 +315,15 @@ const ProjectForm = ({ initialProject, onSubmit, submitLabel, isSubmitting }) =>
             placeholder="https://..."
             className={inputClass(errors.live)}
           />
-          {errors.live && <p className="text-red-400 text-sm mt-2">{errors.live}</p>}
+          {errors.live && (
+            <p className="text-red-400 text-sm mt-2">{errors.live}</p>
+          )}
         </div>
       </div>
 
       <div>
         <label htmlFor="image" className="block text-sm muted-text mb-2">
-          Image Path (optional)
+          Image (optional): web link or file name
         </label>
         <input
           id="image"
@@ -215,18 +331,37 @@ const ProjectForm = ({ initialProject, onSubmit, submitLabel, isSubmitting }) =>
           name="image"
           value={formData.image}
           onChange={handleChange}
-          placeholder="e.g. orebi.svg"
-          className={inputClass(false)}
+          placeholder="https://... or orebi.png"
+          className={inputClass(errors.image)}
         />
+        {errors.image && (
+          <p className="text-red-400 text-sm mt-2">{errors.image}</p>
+        )}
+        <p className="muted-text text-sm mt-2">
+          ছবি upload এর ধাপ আসলে এখানে file বেছে নেওয়া যাবে।
+        </p>
       </div>
 
-      <button
-        type="submit"
-        disabled={isSubmitting}
-        className="px-6 py-3 rounded-lg bg-purple-600 hover:bg-purple-700 disabled:opacity-60 disabled:cursor-not-allowed text-white font-semibold transition"
-      >
-        {isSubmitting ? "Saving..." : submitLabel}
-      </button>
+      <div className="flex flex-wrap gap-3">
+        <button
+          type="submit"
+          disabled={isSubmitting}
+          className="px-6 py-3 rounded-lg bg-purple-600 hover:bg-purple-700 disabled:opacity-60 disabled:cursor-not-allowed text-white font-semibold transition"
+        >
+          {isSubmitting ? "Saving..." : submitLabel}
+        </button>
+
+        {onCancel && (
+          <button
+            type="button"
+            onClick={onCancel}
+            disabled={isSubmitting}
+            className="px-6 py-3 rounded-lg border theme-border main-text hover:border-purple-500 disabled:opacity-60 transition"
+          >
+            Cancel
+          </button>
+        )}
+      </div>
     </form>
   );
 };

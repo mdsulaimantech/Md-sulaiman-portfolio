@@ -1,22 +1,43 @@
-import { projects as localProjects } from "../config/projects";
-import { BACKEND_NOT_CONNECTED_MESSAGE } from "./api";
+import apiRequest from "./api";
 
 const projectService = () => {
   return {
-    getProjects: () => localProjects,
+    getAdminProjects: async () => {
+      const result = await apiRequest("/projects/admin");
 
-    getProject: (id) => localProjects.find((project) => project.id === String(id)),
-
-    addProject: () => {
-      throw new Error(BACKEND_NOT_CONNECTED_MESSAGE);
+      return result?.data?.projects ?? [];
     },
 
-    updateProject: () => {
-      throw new Error(BACKEND_NOT_CONNECTED_MESSAGE);
+    // Admin route-এ একটা project আলাদা করে নেই, তাই তালিকা থেকে খুঁজি
+    getProject: async (id) => {
+      const result = await apiRequest("/projects/admin");
+      const projects = result?.data?.projects ?? [];
+
+      return projects.find((project) => project.id === String(id)) ?? null;
     },
 
-    deleteProject: () => {
-      throw new Error(BACKEND_NOT_CONNECTED_MESSAGE);
+    addProject: async (payload) => {
+      const result = await apiRequest("/projects/admin", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+
+      return result?.data?.project ?? null;
+    },
+
+    updateProject: async (id, payload) => {
+      const result = await apiRequest(`/projects/admin/${encodeURIComponent(id)}`, {
+        method: "PATCH",
+        body: JSON.stringify(payload),
+      });
+
+      return result?.data?.project ?? null;
+    },
+
+    deleteProject: async (id) => {
+      await apiRequest(`/projects/admin/${encodeURIComponent(id)}`, {
+        method: "DELETE",
+      });
     },
   };
 };
