@@ -7,13 +7,13 @@ import SettingsSaveButton from "./SettingsSaveButton";
 const TITLE_LIMIT = 60;
 const DESCRIPTION_LIMIT = 160;
 
-const emptyForm = {
-  siteTitle: "",
-  metaDescription: "",
-  metaKeywords: "",
-  ogImage: "",
-  favicon: "",
-};
+const toFormState = (seo) => ({
+  siteTitle: seo?.siteTitle || "",
+  metaDescription: seo?.metaDescription || "",
+  metaKeywords: (seo?.metaKeywords || []).join(", "),
+  ogImage: seo?.ogImage || "",
+  favicon: seo?.favicon || "",
+});
 
 const isHttpsUrl = (value) => /^https:\/\/.+/.test(value);
 const isFaviconPath = (value) => /^(\/[^/].*|https?:\/\/.+)$/.test(value);
@@ -24,13 +24,14 @@ const CharCount = ({ length, limit }) => {
   return (
     <p className={`text-sm mt-2 ${isOver ? "text-yellow-500" : "muted-text"}`}>
       {length}/{limit} characters
-      {isOver && " – longer than recommended, may be cut off in search results."}
+      {isOver &&
+        " – longer than recommended, may be cut off in search results."}
     </p>
   );
 };
 
-const SeoSettingsForm = () => {
-  const [formData, setFormData] = useState(emptyForm);
+const SeoSettingsForm = ({ initialValues }) => {
+  const [formData, setFormData] = useState(() => toFormState(initialValues));
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
@@ -48,14 +49,16 @@ const SeoSettingsForm = () => {
     const ogImage = formData.ogImage.trim();
     const favicon = formData.favicon.trim();
 
-    if (!formData.siteTitle.trim()) newErrors.siteTitle = "Website title is required.";
+    if (!formData.siteTitle.trim())
+      newErrors.siteTitle = "Website title is required.";
 
     if (ogImage && !isHttpsUrl(ogImage)) {
       newErrors.ogImage = "Open Graph image must start with https://";
     }
 
     if (favicon && !isFaviconPath(favicon)) {
-      newErrors.favicon = "Use a path like /favicon.svg or a full http(s):// link";
+      newErrors.favicon =
+        "Use a path like /favicon.svg or a full http(s):// link";
     }
 
     return newErrors;
@@ -63,6 +66,8 @@ const SeoSettingsForm = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    if (isSubmitting) return;
 
     const validationErrors = validate();
     setErrors(validationErrors);
@@ -85,7 +90,7 @@ const SeoSettingsForm = () => {
     setErrorMessage("");
 
     try {
-      await settingsService().saveSeoSettings(payload);
+      await settingsService().updateSeo(payload);
       setSuccessMessage("SEO settings saved.");
     } catch (error) {
       setErrorMessage(error.message);
@@ -175,7 +180,10 @@ const SeoSettingsForm = () => {
         />
       </div>
 
-      <SettingsSaveButton isSubmitting={isSubmitting} label="Save SEO Settings" />
+      <SettingsSaveButton
+        isSubmitting={isSubmitting}
+        label="Save SEO Settings"
+      />
     </form>
   );
 };

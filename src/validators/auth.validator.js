@@ -13,6 +13,8 @@ const passwordSchema = z
         "Password needs an uppercase letter, a lowercase letter and a number."
     );
 
+exports.passwordSchema = passwordSchema;
+
 exports.loginSchema = z.object({
     email: z
         .string()

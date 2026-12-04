@@ -4,18 +4,20 @@ import SettingsInput from "./SettingsInput";
 import SettingsPasswordInput from "./SettingsPasswordInput";
 import SettingsSaveButton from "./SettingsSaveButton";
 
-const emptyForm = {
-  email: "",
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const MIN_PASSWORD_LENGTH = 8;
+
+const emptyPasswords = {
   currentPassword: "",
   newPassword: "",
   confirmPassword: "",
 };
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const MIN_PASSWORD_LENGTH = 8;
-
-const AccountSettingsForm = () => {
-  const [formData, setFormData] = useState(emptyForm);
+const AccountSettingsForm = ({ initialEmail }) => {
+  const [formData, setFormData] = useState(() => ({
+    email: initialEmail || "",
+    ...emptyPasswords,
+  }));
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
@@ -47,11 +49,18 @@ const AccountSettingsForm = () => {
       newErrors.newPassword = "New password is required.";
     } else if (newPassword.length < MIN_PASSWORD_LENGTH) {
       newErrors.newPassword = `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`;
-    } else if (!/[a-z]/.test(newPassword) || !/[A-Z]/.test(newPassword) || !/\d/.test(newPassword)) {
+    } else if (new TextEncoder().encode(newPassword).length > 72) {
+      newErrors.newPassword = "Password is too long (maximum 72 bytes).";
+    } else if (
+      !/[a-z]/.test(newPassword) ||
+      !/[A-Z]/.test(newPassword) ||
+      !/\d/.test(newPassword)
+    ) {
       newErrors.newPassword =
         "Password needs an uppercase letter, a lowercase letter and a number.";
     } else if (newPassword === currentPassword) {
-      newErrors.newPassword = "New password must be different from the current password.";
+      newErrors.newPassword =
+        "New password must be different from the current password.";
     }
 
     if (!confirmPassword) {
@@ -65,6 +74,8 @@ const AccountSettingsForm = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    if (isSubmitting) return;
 
     const validationErrors = validate();
     setErrors(validationErrors);
@@ -82,9 +93,15 @@ const AccountSettingsForm = () => {
     setErrorMessage("");
 
     try {
-      await settingsService().saveAccountSettings(payload);
-      setFormData(emptyForm);
-      setSuccessMessage("Account settings saved.");
+      const account = await settingsService().updateAccount(payload);
+
+      setFormData({
+        email: account?.email || payload.email,
+        ...emptyPasswords,
+      });
+      setSuccessMessage(
+        "Account updated. This browser stays logged in; other sessions were logged out.",
+      );
     } catch (error) {
       setErrorMessage(error.message);
     } finally {
@@ -148,8 +165,8 @@ const AccountSettingsForm = () => {
             required
           />
           <p className="muted-text text-sm mt-2">
-            At least {MIN_PASSWORD_LENGTH} characters, with an uppercase letter, a lowercase letter
-            and a number.
+            At least {MIN_PASSWORD_LENGTH} characters, with an uppercase letter,
+            a lowercase letter and a number.
           </p>
         </div>
 

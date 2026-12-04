@@ -1,29 +1,63 @@
+import { useEffect, useState } from "react";
 import Container from "../components/common/Container";
 import Flex from "../components/common/Flex";
 import ContactForm from "../components/sections/contact/ContactForm";
+import settingsService from "../services/settingsService";
+
+const AVAILABLE = "Available for Work";
+
+const stripProtocol = (url) => url.replace(/^https?:\/\//, "").replace(/\/$/, "");
+
+const buildContactInfo = (settings) => {
+  const items = [];
+  const email = settings?.contact?.email;
+  const github = settings?.social?.github;
+  const linkedin = settings?.social?.linkedin;
+
+  if (email) {
+    items.push({
+      title: "Email Me",
+      value: email,
+      link: `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(email)}`,
+      icon: "✉",
+    });
+  }
+
+  if (github) {
+    items.push({ title: "GitHub", value: stripProtocol(github), link: github, icon: "⌘" });
+  }
+
+  if (linkedin) {
+    items.push({ title: "LinkedIn", value: stripProtocol(linkedin), link: linkedin, icon: "in" });
+  }
+
+  return items;
+};
 
 const Contact = () => {
-  const contactInfo = [
-    {
-      title: "Email Me",
-      value: "md.sulaiman.tech@gmail.com",
-      link: "https://mail.google.com/mail/?view=cm&fs=1&to=md.sulaiman.tech@gmail.com",
-      icon: "✉",
-    },
-    {
-      title: "GitHub",
-      value: "mdsulaimantech",
-      link: "https://github.com/mdsulaimantech",
-      icon: "⌘",
-    },
-    {
-      title: "LinkedIn",
-      value: "Visit my profile",
+  const [settings, setSettings] = useState(null);
 
-      link: "https://www.linkedin.com/in/md-sulaiman-581359330/",
-      icon: "in",
-    },
-  ];
+  useEffect(() => {
+    let isActive = true;
+
+    settingsService()
+      .getPublicSettings()
+      .then((result) => {
+        if (isActive) setSettings(result);
+      })
+      .catch(() => {
+        // লোড না হলে settings ছাড়াই চলে; ফর্মের নিরাপত্তা backend-এ আছে
+      });
+
+    return () => {
+      isActive = false;
+    };
+  }, []);
+
+  const contactInfo = buildContactInfo(settings);
+  const availability = settings?.profile?.availability;
+  const isFormEnabled = settings?.contact?.contactFormEnabled !== false;
+  const contactEmail = settings?.contact?.email;
 
   return (
     <section className="relative overflow-hidden page-bg py-20 md:py-28">
@@ -81,7 +115,7 @@ const Contact = () => {
                     {item.icon}
                   </div>
 
-                  <div>
+                  <div className="min-w-0">
                     <h3 className="font-semibold main-text mb-1">
                       {item.title}
                     </h3>
@@ -99,16 +133,26 @@ const Contact = () => {
             </div>
 
             {/* Availability */}
-            <div className="mt-8 flex items-center gap-3">
-              <span className="relative flex h-3 w-3">
-                <span className="absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-50 animate-ping" />
-                <span className="relative inline-flex h-3 w-3 rounded-full bg-green-500" />
-              </span>
+            {availability && (
+              <div className="mt-8 flex items-center gap-3">
+                <span className="relative flex h-3 w-3">
+                  {availability === AVAILABLE && (
+                    <span className="absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-50 animate-ping" />
+                  )}
+                  <span
+                    className={`relative inline-flex h-3 w-3 rounded-full ${
+                      availability === AVAILABLE ? "bg-green-500" : "bg-gray-500"
+                    }`}
+                  />
+                </span>
 
-              <p className="muted-text text-sm">
-                Open to discussing new opportunities
-              </p>
-            </div>
+                <p className="muted-text text-sm">
+                  {availability === AVAILABLE
+                    ? "Open to discussing new opportunities"
+                    : "Not taking new projects right now"}
+                </p>
+              </div>
+            )}
           </div>
 
           {/* Right Side - Form */}
@@ -124,7 +168,24 @@ const Contact = () => {
                 </p>
               </div>
 
-              <ContactForm />
+              {isFormEnabled ? (
+                <ContactForm />
+              ) : (
+                <div className="text-center py-10">
+                  <p className="main-text font-semibold mb-3">
+                    Messages are not being accepted right now.
+                  </p>
+
+                  {contactEmail && (
+                    <p className="muted-text text-sm">
+                      You can still reach me at{" "}
+                      <a href={`mailto:${contactEmail}`} className="text-purple-400 hover:underline">
+                        {contactEmail}
+                      </a>
+                    </p>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         </Flex>

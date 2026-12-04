@@ -1,6 +1,7 @@
 const Message = require("../model/Message");
 const { ApiError } = require("../utils/ApiError");
 const { apiResponse } = require("../utils/apiResponse");
+const { getSettings } = require("../utils/settingsStore");
 const {
     createMessageSchema,
     listQuerySchema,
@@ -24,12 +25,20 @@ const parseId = (value) => {
 };
 
 // Public: যে কেউ message পাঠাতে পারে
+// Public: যে কেউ message পাঠাতে পারে, Admin বন্ধ না রাখলে
 exports.createMessage = async (req, res, next) => {
     try {
         // Honeypot: মানুষ এই লুকানো ঘর দেখতেই পায় না, বট ভরে ফেলে।
         // বটকে "সফল" বলি কিন্তু কিছু save করি না
         if (typeof req.body?.website === "string" && req.body.website.trim() !== "") {
             return apiResponse(res, 201, SUCCESS_MESSAGE);
+        }
+
+        // Admin Contact form বন্ধ রাখলে database-এও কিছু save হবে না
+        const settings = await getSettings();
+
+        if (!settings.contact.contactFormEnabled) {
+            throw new ApiError(403, "Messages are not being accepted right now.");
         }
 
         const parsed = createMessageSchema.safeParse(req.body);
@@ -45,7 +54,6 @@ exports.createMessage = async (req, res, next) => {
         next(error);
     }
 };
-
 // Admin: তালিকা, search, filter, count
 exports.getMessages = async (req, res, next) => {
     try {

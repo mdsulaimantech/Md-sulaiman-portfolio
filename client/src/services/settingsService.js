@@ -1,31 +1,51 @@
-import { BACKEND_NOT_CONNECTED_MESSAGE } from "./api";
+import apiRequest from "./api";
+
+const saveSection = async (section, payload) => {
+  const result = await apiRequest(`/settings/admin/${section}`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+
+  return result?.data?.[section] ?? null;
+};
 
 const settingsService = () => {
   return {
-    getProfileSettings: () => null,
+    // Public: login ছাড়া, পাবলিক পাতার জন্য
+    getPublicSettings: async () => {
+      const result = await apiRequest("/settings/public");
 
-    saveProfileSettings: async () => {
-      throw new Error(BACKEND_NOT_CONNECTED_MESSAGE);
+      return result?.data?.settings ?? null;
     },
 
-    saveSocialSettings: async () => {
-      throw new Error(BACKEND_NOT_CONNECTED_MESSAGE);
+    // Admin: সব section ও admin email
+    getAdminSettings: async () => {
+      const result = await apiRequest("/settings/admin");
+
+      return {
+        settings: result?.data?.settings ?? null,
+        account: result?.data?.account ?? null,
+      };
     },
 
-    saveContactSettings: async () => {
-      throw new Error(BACKEND_NOT_CONNECTED_MESSAGE);
+    updateProfile: (payload) => saveSection("profile", payload),
+    updateSocial: (payload) => saveSection("social", payload),
+    updateContact: (payload) => saveSection("contact", payload),
+    updateAppearance: (payload) => saveSection("appearance", payload),
+    updateSeo: (payload) => saveSection("seo", payload),
+
+    updateAccount: async (payload) => {
+      const result = await apiRequest("/settings/admin/account", {
+        method: "PATCH",
+        body: JSON.stringify(payload),
+      });
+
+      return result?.data?.account ?? null;
     },
 
-    saveAppearanceSettings: async () => {
-      throw new Error(BACKEND_NOT_CONNECTED_MESSAGE);
-    },
-
-    saveSeoSettings: async () => {
-      throw new Error(BACKEND_NOT_CONNECTED_MESSAGE);
-    },
-
-    saveAccountSettings: async () => {
-      throw new Error(BACKEND_NOT_CONNECTED_MESSAGE);
+    // এই browser সহ সব session বন্ধ
+    logoutAll: async () => {
+      await apiRequest("/settings/admin/logout-all", { method: "POST" });
     },
   };
 };

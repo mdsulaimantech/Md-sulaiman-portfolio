@@ -4,19 +4,18 @@ import SettingsInput from "./SettingsInput";
 import SettingsToggle from "./SettingsToggle";
 import SettingsSaveButton from "./SettingsSaveButton";
 
-const emptyForm = {
-  email: "",
-  phone: "",
-  location: "",
-  contactFormEnabled: false,
-  emailNotifications: false,
-};
-
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_PATTERN = /^[0-9+\-()\s]+$/;
 
-const ContactSettingsForm = () => {
-  const [formData, setFormData] = useState(emptyForm);
+const toFormState = (contact) => ({
+  email: contact?.email || "",
+  phone: contact?.phone || "",
+  contactFormEnabled: Boolean(contact?.contactFormEnabled),
+  emailNotifications: Boolean(contact?.emailNotifications),
+});
+
+const ContactSettingsForm = ({ initialValues }) => {
+  const [formData, setFormData] = useState(() => toFormState(initialValues));
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
@@ -60,6 +59,8 @@ const ContactSettingsForm = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
+    if (isSubmitting) return;
+
     const validationErrors = validate();
     setErrors(validationErrors);
     setSuccessMessage("");
@@ -69,7 +70,6 @@ const ContactSettingsForm = () => {
     const payload = {
       email: formData.email.trim(),
       phone: formData.phone.trim(),
-      location: formData.location.trim(),
       contactFormEnabled: formData.contactFormEnabled,
       emailNotifications: formData.emailNotifications,
     };
@@ -78,7 +78,7 @@ const ContactSettingsForm = () => {
     setErrorMessage("");
 
     try {
-      await settingsService().saveContactSettings(payload);
+      await settingsService().updateContact(payload);
       setSuccessMessage("Contact settings saved.");
     } catch (error) {
       setErrorMessage(error.message);
@@ -130,15 +130,6 @@ const ContactSettingsForm = () => {
           error={errors.phone}
           placeholder="+880 ..."
         />
-
-        <SettingsInput
-          id="contactLocation"
-          name="location"
-          label="Location"
-          value={formData.location}
-          onChange={handleChange}
-          error={errors.location}
-        />
       </div>
 
       <div className="space-y-5 border-t theme-border pt-6">
@@ -146,7 +137,7 @@ const ContactSettingsForm = () => {
           id="contactFormEnabled"
           name="contactFormEnabled"
           label="Contact Form"
-          description="Allow visitors to send messages from the Contact page."
+          description="Allow visitors to send messages from the Contact page. When off, the form is hidden."
           checked={formData.contactFormEnabled}
           onChange={handleToggle}
         />
@@ -155,7 +146,7 @@ const ContactSettingsForm = () => {
           id="emailNotifications"
           name="emailNotifications"
           label="Email Notifications"
-          description="Get an email when a new message arrives."
+          description="Get an email when a new message arrives. (Sending emails is not connected yet; this only saves your choice.)"
           checked={formData.emailNotifications}
           onChange={handleToggle}
         />

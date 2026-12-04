@@ -8,21 +8,21 @@ import SettingsSaveButton from "./SettingsSaveButton";
 const AVAILABILITY_OPTIONS = ["Available for Work", "Not Available"];
 const INTRO_MAX_LENGTH = 200;
 
-const emptyForm = {
-  fullName: "",
-  title: "",
-  profileImage: "",
-  shortIntro: "",
-  about: "",
-  location: "",
-  resumeUrl: "",
-  availability: "",
-};
+const toFormState = (profile) => ({
+  fullName: profile?.fullName || "",
+  title: profile?.title || "",
+  profileImage: profile?.profileImage || "",
+  shortIntro: profile?.shortIntro || "",
+  about: profile?.about || "",
+  location: profile?.location || "",
+  resumeUrl: profile?.resumeUrl || "",
+  availability: profile?.availability || "",
+});
 
 const isValidUrl = (value) => /^https?:\/\/.+/.test(value);
 
-const ProfileSettingsForm = () => {
-  const [formData, setFormData] = useState(emptyForm);
+const ProfileSettingsForm = ({ initialValues }) => {
+  const [formData, setFormData] = useState(() => toFormState(initialValues));
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
@@ -38,8 +38,10 @@ const ProfileSettingsForm = () => {
   const validate = () => {
     const newErrors = {};
 
-    if (!formData.fullName.trim()) newErrors.fullName = "Full name is required.";
-    if (!formData.title.trim()) newErrors.title = "Professional title is required.";
+    if (!formData.fullName.trim())
+      newErrors.fullName = "Full name is required.";
+    if (!formData.title.trim())
+      newErrors.title = "Professional title is required.";
 
     if (!formData.shortIntro.trim()) {
       newErrors.shortIntro = "Short introduction is required.";
@@ -47,9 +49,13 @@ const ProfileSettingsForm = () => {
       newErrors.shortIntro = `Short introduction must be ${INTRO_MAX_LENGTH} characters or less.`;
     }
 
-    if (!formData.availability) newErrors.availability = "Please select availability.";
+    if (!formData.availability)
+      newErrors.availability = "Please select availability.";
 
-    if (formData.profileImage.trim() && !isValidUrl(formData.profileImage.trim())) {
+    if (
+      formData.profileImage.trim() &&
+      !isValidUrl(formData.profileImage.trim())
+    ) {
       newErrors.profileImage = "Image URL must start with http:// or https://";
     }
 
@@ -62,6 +68,8 @@ const ProfileSettingsForm = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    if (isSubmitting) return;
 
     const validationErrors = validate();
     setErrors(validationErrors);
@@ -84,7 +92,7 @@ const ProfileSettingsForm = () => {
     setErrorMessage("");
 
     try {
-      await settingsService().saveProfileSettings(payload);
+      await settingsService().updateProfile(payload);
       setSuccessMessage("Profile settings saved.");
     } catch (error) {
       setErrorMessage(error.message);

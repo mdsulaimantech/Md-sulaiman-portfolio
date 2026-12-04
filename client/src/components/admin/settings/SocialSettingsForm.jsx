@@ -3,17 +3,19 @@ import settingsService from "../../../services/settingsService";
 import SettingsInput from "./SettingsInput";
 import SettingsSaveButton from "./SettingsSaveButton";
 
-const emptyForm = {
-  github: "",
-  linkedin: "",
-  facebook: "",
-  instagram: "",
-};
+const FIELDS = ["github", "linkedin", "facebook", "instagram"];
+
+const toFormState = (social) => ({
+  github: social?.github || "",
+  linkedin: social?.linkedin || "",
+  facebook: social?.facebook || "",
+  instagram: social?.instagram || "",
+});
 
 const isValidUrl = (value) => /^https?:\/\/.+/.test(value);
 
-const SocialSettingsForm = () => {
-  const [formData, setFormData] = useState(emptyForm);
+const SocialSettingsForm = ({ initialValues }) => {
+  const [formData, setFormData] = useState(() => toFormState(initialValues));
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
@@ -29,7 +31,7 @@ const SocialSettingsForm = () => {
   const validate = () => {
     const newErrors = {};
 
-    Object.keys(emptyForm).forEach((key) => {
+    FIELDS.forEach((key) => {
       const value = formData[key].trim();
 
       if (value && !isValidUrl(value)) {
@@ -42,6 +44,8 @@ const SocialSettingsForm = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    if (isSubmitting) return;
 
     const validationErrors = validate();
     setErrors(validationErrors);
@@ -60,7 +64,7 @@ const SocialSettingsForm = () => {
     setErrorMessage("");
 
     try {
-      await settingsService().saveSocialSettings(payload);
+      await settingsService().updateSocial(payload);
       setSuccessMessage("Social links saved.");
     } catch (error) {
       setErrorMessage(error.message);

@@ -48,6 +48,12 @@ const adminSchema = new mongoose.Schema(
             default: null,
         },
 
+        // "সব device থেকে logout" ও password বদলের পর এর আগের সব login বাতিল
+        sessionsValidAfter: {
+            type: Date,
+            default: null,
+        },
+
         // Used by the password reset link
         resetPasswordTokenHash: {
             type: String,
@@ -68,6 +74,7 @@ const adminSchema = new mongoose.Schema(
             transform: (doc, ret) => {
                 delete ret.password;
                 delete ret.passwordChangedAt;
+                delete ret.sessionsValidAfter;
                 delete ret.resetPasswordTokenHash;
                 delete ret.resetPasswordExpires;
                 return ret;

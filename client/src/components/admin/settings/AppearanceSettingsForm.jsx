@@ -6,19 +6,20 @@ import SettingsSaveButton from "./SettingsSaveButton";
 
 const THEME_OPTIONS = ["Light", "Dark"];
 const ANIMATION_OPTIONS = ["Enabled", "Reduced", "Disabled"];
-
-const emptyForm = {
-  defaultTheme: "",
-  primaryColor: "",
-  secondaryColor: "",
-  accentColor: "",
-  animation: "",
-};
+const COLOR_FIELDS = ["primaryColor", "secondaryColor", "accentColor"];
 
 const HEX_PATTERN = /^#[0-9A-Fa-f]{6}$/;
 
-const AppearanceSettingsForm = () => {
-  const [formData, setFormData] = useState(emptyForm);
+const toFormState = (appearance) => ({
+  defaultTheme: appearance?.defaultTheme || "",
+  primaryColor: appearance?.primaryColor || "",
+  secondaryColor: appearance?.secondaryColor || "",
+  accentColor: appearance?.accentColor || "",
+  animation: appearance?.animation || "",
+});
+
+const AppearanceSettingsForm = ({ initialValues }) => {
+  const [formData, setFormData] = useState(() => toFormState(initialValues));
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
@@ -39,7 +40,7 @@ const AppearanceSettingsForm = () => {
   const validate = () => {
     const newErrors = {};
 
-    ["primaryColor", "secondaryColor", "accentColor"].forEach((key) => {
+    COLOR_FIELDS.forEach((key) => {
       const value = formData[key].trim();
 
       if (value && !HEX_PATTERN.test(value)) {
@@ -52,6 +53,8 @@ const AppearanceSettingsForm = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    if (isSubmitting) return;
 
     const validationErrors = validate();
     setErrors(validationErrors);
@@ -71,7 +74,7 @@ const AppearanceSettingsForm = () => {
     setErrorMessage("");
 
     try {
-      await settingsService().saveAppearanceSettings(payload);
+      await settingsService().updateAppearance(payload);
       setSuccessMessage("Appearance settings saved.");
     } catch (error) {
       setErrorMessage(error.message);

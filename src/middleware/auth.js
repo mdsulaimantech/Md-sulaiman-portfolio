@@ -26,12 +26,20 @@ exports.protect = async (req, res, next) => {
             throw new ApiError(401, "Not logged in");
         }
 
-        // Password বদলের আগে ইস্যু করা token আর চলবে না
+        // Password বদলের (reset flow সহ) আগে ইস্যু করা token আর চলবে না
         if (
             admin.passwordChangedAt &&
             decoded.iat < Math.floor(admin.passwordChangedAt.getTime() / 1000)
         ) {
             throw new ApiError(401, "Password was changed. Please log in again.");
+        }
+
+        // "সব device থেকে logout" বা account পরিবর্তনের আগের token বাতিল
+        if (
+            admin.sessionsValidAfter &&
+            decoded.iat < Math.floor(admin.sessionsValidAfter.getTime() / 1000)
+        ) {
+            throw new ApiError(401, "Session has ended. Please log in again.");
         }
 
         req.admin = admin;

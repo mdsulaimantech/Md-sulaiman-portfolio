@@ -45,3 +45,13 @@ exports.messageLimiter = rateLimit({
     legacyHeaders: false,
     handler: buildHandler("You have sent too many messages. Please try again later."),
 });
+
+// Account পরিবর্তন: বর্তমান password ভুল হলে গোনা হয়, সফল হলে গোনা হয় না
+exports.accountPasswordLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 5,
+    skipSuccessfulRequests: true,
+    standardHeaders: true,
+    legacyHeaders: false,
+    handler: buildHandler("Too many failed attempts. Please try again in 15 minutes."),
+});
